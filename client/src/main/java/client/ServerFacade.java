@@ -115,7 +115,7 @@ public class ServerFacade {
             if (body != null) {
                 ErrorResponse errorMessage = new Gson().fromJson(body, ErrorResponse.class);
 
-                throw new RuntimeException(String.format("%s\n", errorMessage.message()));
+                throw new RuntimeException(String.format("%s", errorMessage.message()));
             }
             throw new RuntimeException(String.format("Error: unknown error\n"));
         }

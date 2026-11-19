@@ -180,7 +180,7 @@ public class ClientFunctions {
             throw new RuntimeException("Game Id must be a number");
         }
         gameList = facade.gameListFacade(new AuthData(auToken, null));
-        if(gameList.games().size()>= id){
+        if((gameList.games().size()>= id) &&(id>0)){
             if (joinColor.equalsIgnoreCase("black")){
                 color = ChessGame.TeamColor.BLACK;
             } else if (joinColor.equalsIgnoreCase("white")) {
@@ -211,7 +211,7 @@ public class ClientFunctions {
         } catch (NumberFormatException e) {
             throw new RuntimeException("Game Id must be a number");
         }
-        if(gameList.games().size()>= id) {
+        if((gameList.games().size()>= id)&&(id>0)) {
             ChessGame joinedGame = gameList.games().get(id - 1).game();
             printGame(joinedGame, ChessGame.TeamColor.WHITE);
             return "Joined game as observer\n";
