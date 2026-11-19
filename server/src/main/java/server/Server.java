@@ -14,6 +14,7 @@ public class Server {
     private final DataAccessGames gameMemory = new GameDataDataAccess();
 
     private final Handler handler = new Handler(authMemory,userMemory,gameMemory);
+    private final WebsocketHandler webSocketHandler = new WebsocketHandler();
 
     public Server() {
         try {
@@ -46,13 +47,10 @@ public class Server {
         javalin.delete("/db", handler::clear);
 
         //websocket
-        javalin.ws("/ws", ws -> {
-            ws.onConnect(ctx -> {
-                ctx.enableAutomaticPings();
-                System.out.println("WebSocket connected");
-            });
-            ws.onMessage(ctx -> ctx.send(ctx.message()));
-            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+        javalin.ws("/ws",  ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
         });
 
     }
