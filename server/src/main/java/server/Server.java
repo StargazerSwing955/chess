@@ -45,8 +45,16 @@ public class Server {
         //clear is called before every test
         javalin.delete("/db", handler::clear);
 
+        //websocket
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(ctx -> {
+                ctx.enableAutomaticPings();
+                System.out.println("WebSocket connected");
+            });
+            ws.onMessage(ctx -> ctx.send(ctx.message()));
+            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+        });
 
-        //write own tests to ensure everything works to supplement current tests
     }
 
     public int run(int desiredPort) {
