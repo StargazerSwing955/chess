@@ -72,7 +72,13 @@ public class ClientFunctions {
                }
                case "highlight" -> highLightMoves();
                case "redraw" -> redrawBoard();
-               case "leave" -> leaveGame();
+               case "leave" -> {
+                   if (tokens.length ==1) {
+                       yield  leaveGame();
+                   } else{
+                       yield "Please type only the command to leave";
+                   }
+               }
                case "resign" -> resignFromGame();
                case "help"->help();
                default -> "Invalid input. Please type 'help' for list of inputs \n";

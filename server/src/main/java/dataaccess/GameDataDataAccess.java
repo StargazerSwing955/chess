@@ -86,7 +86,7 @@ public class GameDataDataAccess implements DataAccessGames{
 
 
     @Override
-    public int addGame(String gameName) throws FailedToConnectException {
+    public int addGame(String gameName) throws FailedToConnectException { //creates game in db
         try (var conn = DatabaseManager.getConnection()) {
             String json = new Gson().toJson(new ChessGame());
             String statement = "INSERT INTO games (gameName, game) VALUES (?, ?)";
