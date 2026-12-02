@@ -21,7 +21,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(WsMessageContext ctx) {
-    ctx.send(ctx.message());
+        ctx.send(ctx.message());
 
     }
 

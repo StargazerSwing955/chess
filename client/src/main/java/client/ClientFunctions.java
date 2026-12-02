@@ -15,6 +15,7 @@ public class ClientFunctions {
     Scanner scanner = new Scanner(System.in);
     ServerFacade facade = new ServerFacade("http://localhost:8080");
     boolean isSignedIn = false;
+    boolean isInGame = false;
     String auToken = null;
     ListGamesResult gameList;
 
@@ -60,7 +61,25 @@ public class ClientFunctions {
                 case "quit" -> "quit";
                 default -> "Invalid input. Please type 'help' for list of inputs \n";
             };
-        } else {
+        } else if(isInGame){
+            return switch (cmd){
+               case "move" -> {
+                   if (tokens.length == 3) {
+                      yield makeMove();
+                   }else{
+                       yield "Please write move as starting ending positions";
+                   }
+               }
+               case "highlight" -> highLightMoves();
+               case "redraw" -> redrawBoard();
+               case "leave" -> leaveGame();
+               case "resign" -> resignFromGame();
+               case "help"->help();
+               default -> "Invalid input. Please type 'help' for list of inputs \n";
+
+            };
+        }
+        else {
             return switch (cmd) {
                 case "logout"-> logout();
                 case "list" -> listGames();
@@ -96,6 +115,16 @@ public class ClientFunctions {
         //gives list of commands
         String printMessage;
         if(isSignedIn){
+            if(isInGame){
+                printMessage = """
+                    Options:\s
+                    - move - please type chess move as starting, ending position\s
+                    - highlight - please provide the position of the piece you want the moves for\s
+                    - redraw - redraws the board\s
+                    - resign - forfeit the game \s
+                    - leave - abandons game for another player to join\s
+                    """;
+            }
             printMessage = """
                     Options:\s
                     - logout\s
@@ -196,6 +225,7 @@ public class ClientFunctions {
             ChessGame joinedGame = gameList.games().get(id-1).game();
             printGame(joinedGame, color);
 
+            isInGame = true;
             return "Joined game as "+joinColor+"\n";
         }else{
             return "Game does not exist\n";
@@ -220,9 +250,11 @@ public class ClientFunctions {
         }
     }
 
+    //redraw board
+    public String redrawBoard(){
 
-
-
+        return "\n";
+    }
 
 
 
@@ -284,6 +316,34 @@ public class ClientFunctions {
         System.out.println(letterLabel);
 
     }
+
+    //make move
+    public String makeMove(){
+
+        return "Moved piece from [start] to [end]\n";
+    }
+
+    //highlight moves
+    public String highLightMoves(){
+
+        return "Moves for this piece:\n";
+    }
+
+    //leave game
+    public String leaveGame(){
+
+        isInGame = false;
+        return "Game abandoned\n";
+    }
+
+    //resign
+    public String resignFromGame(){
+
+        isInGame = false;
+        return "You resigned\n";
+    }
+
+
 
 
 }
