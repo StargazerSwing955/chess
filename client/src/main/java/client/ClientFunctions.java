@@ -10,10 +10,10 @@ import ui.EscapeSequences;
 import java.util.Scanner;
 
 public class ClientFunctions {
-    //4 pre-login: register, login, help, quit/exit
 
     Scanner scanner = new Scanner(System.in);
     ServerFacade facade = new ServerFacade("http://localhost:8080");
+    WebSocketFacade wsFacade = new WebSocketFacade("http://localhost:8080");
     boolean isSignedIn = false;
     boolean isInGame = false;
     String auToken = null;
@@ -71,10 +71,16 @@ public class ClientFunctions {
                    }
                }
                case "highlight" -> highLightMoves();
-               case "redraw" -> redrawBoard();
+               case "redraw" -> {
+                   if (tokens.length ==1) {
+                       yield redrawBoard();
+                   } else{
+                       yield "Please type only the command to redraw the board";
+                   }
+               }
                case "leave" -> {
                    if (tokens.length ==1) {
-                       yield  leaveGame();
+                       yield leaveGame();
                    } else{
                        yield "Please type only the command to leave";
                    }
@@ -130,15 +136,16 @@ public class ClientFunctions {
                     - resign - forfeit the game \s
                     - leave - abandons game for another player to join\s
                     """;
+            }else {
+                printMessage = """
+                        Options:\s
+                        - logout\s
+                        - list\s
+                        - create - please include the game name\s
+                        - join - please include which color to join as and the game id \s
+                        - observe\s
+                        """;
             }
-            printMessage = """
-                    Options:\s
-                    - logout\s
-                    - list\s
-                    - create - please include the game name\s
-                    - join - please include which color to join as and the game id \s
-                    - observe\s
-                    """;
         } else {
             printMessage = """
                     Options:\s
@@ -258,6 +265,7 @@ public class ClientFunctions {
 
     //redraw board
     public String redrawBoard(){
+        //get stuff to draw board again
 
         return "\n";
     }
@@ -325,18 +333,23 @@ public class ClientFunctions {
 
     //make move
     public String makeMove(){
+        //call ChessGame's makeMove and pass update through db
+        //check observer isn't trying to make a move
 
         return "Moved piece from [start] to [end]\n";
     }
 
     //highlight moves
     public String highLightMoves(){
+        //use ChessGame's validMoves to highlight moves a piece can make
+        //observers can't do this
 
         return "Moves for this piece:\n";
     }
 
     //leave game
     public String leaveGame(){
+        //either change the join function or make new function to join as null
 
         isInGame = false;
         return "Game abandoned\n";
@@ -344,6 +357,7 @@ public class ClientFunctions {
 
     //resign
     public String resignFromGame(){
+        //make resignation state in ChessGame??
 
         isInGame = false;
         return "You resigned\n";

@@ -22,7 +22,6 @@ public class ServerFacade {
     //take in port and url just in case*
 
     //register
-    //javalin.post("/user", handler::registerUser);
     public AuthData registerFacade(UserData userData) {
         var request = buildRequest("POST", "/user", userData, null);
         var response = sendRequest(request);
@@ -30,9 +29,7 @@ public class ServerFacade {
         return handleResponse(response, AuthData.class);
     }
 
-
     //login
-    //javalin.post("/session",handler::loginUser);
     public AuthData loginFacade(UserData userData) {
         var request = buildRequest("POST", "/session", userData, null);
         var response = sendRequest(request);
@@ -41,41 +38,33 @@ public class ServerFacade {
     }
 
     //logout
-    //javalin.delete("/session", handler::logoutUser);
     public void logoutFacade(AuthData authTok ) {
         var request = buildRequest("DELETE", "/session", null, authTok.authToken());
         var response = sendRequest(request);
     }
 
     //get games
-    //javalin.get("/game", handler::getGameList);
     public ListGamesResult gameListFacade(AuthData userData) {
         var request = buildRequest("GET", "/game", null, userData.authToken());
         var response = sendRequest(request);
         return handleResponse(response, ListGamesResult.class);
     }
 
-
     //make game
-    //javalin.post("/game", handler::createGame);
     public GameData createGameFacade(CreateGameRequest gameInfo) {
         var request = buildRequest("POST", "/game", gameInfo, gameInfo.authToken());
         var response = sendRequest(request);
         return handleResponse(response, GameData.class);
     }
 
-
     //join game
-    //javalin.put("/game", handler::joinGame);
     public GameData joinFacade(JoinRequest gameInfo, String authTok) {
         var request = buildRequest("put", "/game", gameInfo, authTok);
         var response = sendRequest(request);
         return handleResponse(response, GameData.class);
     }
 
-
-    //clear is called before every test; might not need in client side
-    //javalin.delete("/db", handler::clear);
+    //clear is called before every test; do not need in client side
 
     public HttpRequest buildRequest(String method, String path, Object body, String token) {
         var request = HttpRequest.newBuilder()
@@ -124,7 +113,9 @@ public class ServerFacade {
         }
         return null;
     }
+
     private boolean isSuccessful(int status) {
         return (status / 100) == 2;
     }
+
 }

@@ -46,6 +46,7 @@ public class ServiceGameList {
         }
         gameDAO.joinGame(teamColor, userAuthData.username(),gameId);
     }
+    //create way to join as null to remove someone from the game
 
     //return full game list
     public Collection<GameData> giveGameList(String authToken) throws InvalidAuthorizationException,
