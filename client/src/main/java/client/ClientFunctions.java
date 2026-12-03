@@ -18,6 +18,8 @@ public class ClientFunctions {
     boolean isInGame = false;
     String auToken = null;
     ListGamesResult gameList;
+    Integer gameId = 0;
+    ChessGame.TeamColor color = ChessGame.TeamColor.WHITE;
 
     public void run() {
         System.out.println(" Welcome to the chess. Sign in to start.");
@@ -214,15 +216,13 @@ public class ClientFunctions {
 
     //join game
     public String joinGame(String joinColor, String gameID){
-        ChessGame.TeamColor color;
-        Integer id;
         try {
-            id = Integer.valueOf(gameID);
+            gameId = Integer.valueOf(gameID);
         } catch (NumberFormatException e) {
             throw new RuntimeException("Game Id must be a number");
         }
         gameList = facade.gameListFacade(new AuthData(auToken, null));
-        if((gameList.games().size()>= id) &&(id>0)){
+        if((gameList.games().size()>= gameId) &&(gameId>0)){
             if (joinColor.equalsIgnoreCase("black")){
                 color = ChessGame.TeamColor.BLACK;
             } else if (joinColor.equalsIgnoreCase("white")) {
@@ -231,11 +231,11 @@ public class ClientFunctions {
                 return "Team color can only be black or white\n";
             }
 
-            JoinRequest joinReq = new JoinRequest(color, id);
+            JoinRequest joinReq = new JoinRequest(color, gameId);
             facade.joinFacade(joinReq,auToken);
 
             //get game and print it
-            ChessGame joinedGame = gameList.games().get(id-1).game();
+            ChessGame joinedGame = gameList.games().get(gameId-1).game();
             printGame(joinedGame, color);
 
             isInGame = true;
@@ -248,14 +248,14 @@ public class ClientFunctions {
 
     //observe game
     public String joinAsObserver(String gameID){
-        Integer id;
+
         try {
-            id = Integer.valueOf(gameID);
+            gameId = Integer.valueOf(gameID);
         } catch (NumberFormatException e) {
             throw new RuntimeException("Game Id must be a number");
         }
-        if((gameList.games().size()>= id)&&(id>0)) {
-            ChessGame joinedGame = gameList.games().get(id - 1).game();
+        if((gameList.games().size()>= gameId)&&(gameId>0)) {
+            ChessGame joinedGame = gameList.games().get(gameId - 1).game();
             printGame(joinedGame, ChessGame.TeamColor.WHITE);
             return "Joined game as observer\n";
         }else{
@@ -266,6 +266,7 @@ public class ClientFunctions {
     //redraw board
     public String redrawBoard(){
         //get stuff to draw board again
+        printGame(gameList.games().get(gameId).game(), color);
 
         return "\n";
     }
