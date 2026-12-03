@@ -19,6 +19,7 @@ public class ChessGame {
     //variables
      private TeamColor turnColor = TeamColor.WHITE;
      private ChessBoard board = new ChessBoard();
+     private Boolean isGameOver = false;
 
 
 
@@ -69,7 +70,9 @@ public class ChessGame {
         Collection<ChessMove> allMoves; //list for iterating through the moves a piece can make
         Collection<ChessMove> validMoveSet = new ArrayList<>(); //for adding to a list if it does not cause check
         ChessPiece piece = board.getPiece(startPosition);
-        if(piece != null){
+        if (isGameOver){
+            return validMoveSet;
+        } else if (piece != null){
             allMoves = piece.pieceMoves(board,startPosition); //checks if the piece can move anyway
             if (allMoves.isEmpty()){
                 return allMoves;
@@ -208,6 +211,9 @@ public class ChessGame {
     public boolean isInCheckmate(TeamColor teamColor) {
         //checks if game someone won
         //check if king in check and no escape; validMoves is null and check true
+        if (checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)) {
+            isGameOver = true;
+        }
         return (checkBoardForCheck(board, teamColor) && !canMove(board, teamColor));
     }
 
@@ -221,8 +227,18 @@ public class ChessGame {
     public boolean isInStalemate(TeamColor teamColor) {
         //checks if it's a draw
         //validMoves is null and King NOT in check
+
+        if(!checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)){
+            isGameOver = true;
+        }
         return !checkBoardForCheck(board, teamColor) && !canMove(board, teamColor);
     }
+
+    public void resignGame(){
+        isGameOver = true;
+    }
+
+
 
     /**
      * Sets this game's chessboard to a given board
