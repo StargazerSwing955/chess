@@ -70,9 +70,7 @@ public class ChessGame {
         Collection<ChessMove> allMoves; //list for iterating through the moves a piece can make
         Collection<ChessMove> validMoveSet = new ArrayList<>(); //for adding to a list if it does not cause check
         ChessPiece piece = board.getPiece(startPosition);
-        if (isGameOver){
-            return validMoveSet;
-        } else if (piece != null){
+       if (piece != null){
             allMoves = piece.pieceMoves(board,startPosition); //checks if the piece can move anyway
             if (allMoves.isEmpty()){
                 return allMoves;
@@ -117,6 +115,8 @@ public class ChessGame {
                 board.addPiece(move.getStartPosition(), null);
             }
             teamTurnSwap();
+            isInCheckmate(getTeamTurn());
+            isInStalemate(getTeamTurn());
         }
         else{
             throw new InvalidMoveException();
@@ -186,9 +186,6 @@ public class ChessGame {
         if (possibleMoves.isEmpty()){
             movePossible = false;
         }
-        if(isGameOver){
-            movePossible = false;
-        }
         return movePossible;
     }
 
@@ -215,9 +212,9 @@ public class ChessGame {
         //checks if game someone won
         //check if king in check and no escape; validMoves is null and check true
         if (checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)) {
-            isGameOver = true;
+            return true;
         }
-        return (checkBoardForCheck(board, teamColor) && !canMove(board, teamColor));
+        return false;
     }
 
     /**
@@ -232,9 +229,9 @@ public class ChessGame {
         //validMoves is null and King NOT in check
 
         if(!checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)){
-            isGameOver = true;
+            return true;
         }
-        return !checkBoardForCheck(board, teamColor) && !canMove(board, teamColor);
+        return false;
     }
 
     public void resignGame(){
