@@ -20,7 +20,6 @@ import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
-import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -47,7 +46,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+
         switch (command.getCommandType()){
+
             case CONNECT -> { //makes connection for player and observer
                 Session connection = ctx.session;
                 try {
@@ -89,27 +90,102 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
 
             case MAKE_MOVE -> { //makes move and updates for everyone
-                //check move is valid
+                Session connection = ctx.session;
 
-                //game is updated with move made
+                try {
+                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+                    if(userDoesExist == null){
+                        throw new NullPointerException();
+                    }
 
-                //send LOAD_GAME to everyone
+                    try {
+                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
 
-                //send Notification to all but sender that move was made
+                        //check move is valid
 
-                //if game over, send Notification to all but sender
+                        //game is updated with move made
 
+                        //send LOAD_GAME to everyone
+
+                        //send Notification to all but sender that move was made
+
+                        //if game over, send Notification to all but sender
+                        if(gameDoesExist.game().isGameOver){
+
+                        }
+
+                    } catch (FailedToConnectException | NullPointerException e) {
+                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                        sendToOne(connection, handleMsg);
+                    }
+                } catch (FailedToConnectException | NullPointerException e) {
+                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+                    sendToOne(connection, handleMsg);
+                    return;
+                }
             }
             case LEAVE -> { //removes player from connection pool (and game)
+                Session connection = ctx.session;
                 //remove sender from pool
+                try {
+                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+                    if(userDoesExist == null){
+                        throw new NullPointerException();
+                    }
 
-                //send everyone left Notification that they were removed
+                    try {
+                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
 
+                        if (playerPool.get(gameDoesExist.gameID()) == null) {
+                            throw new NullPointerException();
+                        } else {
+                            ArrayList<Session> pool = playerPool.get(gameDoesExist.gameID());
+                            pool.remove(connection);
+                        }
+                        //send everyone left Notification that they were removed
+                        NotificationMessage connectedMessage = new NotificationMessage(
+                                String.format("%s left the game", userDoesExist.username()));
+
+                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
+
+                    } catch (FailedToConnectException | NullPointerException e) {
+                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                        sendToOne(connection, handleMsg);
+                    }
+                } catch (FailedToConnectException | NullPointerException e) {
+                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+                    sendToOne(connection, handleMsg);
+                    return;
+                }
             }
             case RESIGN -> { //sets game in completed state
-                //set game as complete
+                Session connection = ctx.session;
+                try {
+                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+                    if(userDoesExist == null){
+                        throw new NullPointerException();
+                    }
 
-                //send Notification to everyone that game is over
+                    try {
+                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
+
+                        //set game as complete
+                        //run chess resign and then push to update board?
+
+                        //send Notification to everyone that game is over
+                        NotificationMessage connectedMessage = new NotificationMessage(String.format("%s has resigned. %s is over",
+                                userDoesExist.username(), gameDoesExist.gameName()));
+                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
+
+                    } catch (FailedToConnectException | NullPointerException e) {
+                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                        sendToOne(connection, handleMsg);
+                    }
+                } catch (FailedToConnectException | NullPointerException e) {
+                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+                    sendToOne(connection, handleMsg);
+                    return;
+                }
 
             }
 
@@ -122,22 +198,22 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void broadcastTo(List<Session> connectedPlayers, Session excludeFrom, ServerMessage msg){
-
-        for(Session s : connectedPlayers){
-            if (s.equals(excludeFrom)){
-                continue;
-            }
-            if (!s.isOpen()) {
-                connectedPlayers.remove(s);
-                continue;
-            }
-            try {
-                s.getRemote().sendString(new Gson().toJson(msg));
-            } catch (IOException ex) {
-                connectedPlayers.remove(s);
+        synchronized (connectedPlayers) {
+            for (Session s : connectedPlayers) {
+                if (s.equals(excludeFrom)) {
+                    continue;
+                }
+                if (!s.isOpen()) {
+                    connectedPlayers.remove(s);
+                    continue;
+                }
+                try {
+                    s.getRemote().sendString(new Gson().toJson(msg));
+                } catch (IOException ex) {
+                    connectedPlayers.remove(s);
+                }
             }
         }
-
     }
 
     public void sendToOne(Session connection, ServerMessage msg){

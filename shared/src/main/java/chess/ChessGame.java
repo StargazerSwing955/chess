@@ -19,7 +19,7 @@ public class ChessGame {
     //variables
      private TeamColor turnColor = TeamColor.WHITE;
      private ChessBoard board = new ChessBoard();
-     private Boolean isGameOver = false;
+     public Boolean isGameOver = false;
 
 
 
