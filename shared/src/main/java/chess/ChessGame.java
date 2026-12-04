@@ -212,6 +212,7 @@ public class ChessGame {
         //checks if game someone won
         //check if king in check and no escape; validMoves is null and check true
         if (checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)) {
+            isGameOver = true;
             return true;
         }
         return false;
@@ -229,6 +230,7 @@ public class ChessGame {
         //validMoves is null and King NOT in check
 
         if(!checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)){
+            isGameOver = true;
             return true;
         }
         return false;
