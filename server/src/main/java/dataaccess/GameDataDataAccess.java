@@ -147,7 +147,6 @@ public class GameDataDataAccess implements DataAccessGames{
                 preparedStatement.executeUpdate();
             }
 
-
         } catch (SQLException | DataAccessException e) {
             throw new FailedToConnectException("failed to connect");
         }
