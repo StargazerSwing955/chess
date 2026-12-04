@@ -1,18 +1,27 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccessAuth;
+import dataaccess.DataAccessGames;
+import exceptions.FailedToConnectException;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
-import model.UserData;
+import model.AuthData;
+import model.GameData;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
+import java.io.IOException;
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +29,14 @@ import java.util.Map;
 
 public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler{
 
-    Map playerPool = new HashMap<Integer, List<Session>>();
+    private final DataAccessAuth authDAO;
+    private final DataAccessGames gameDAO;
+    private final Map<Integer, ArrayList<Session>> playerPool = new HashMap<>(); //gameId, playerSessions
+
+    public WebsocketHandler(DataAccessAuth authDAO, DataAccessGames gameDAO) {
+        this.authDAO = authDAO;
+        this.gameDAO = gameDAO;
+    }
 
     @Override
     public void handleConnect(WsConnectContext ctx) {
@@ -34,12 +50,44 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         switch (command.getCommandType()){
             case CONNECT -> { //makes connection for player and observer
                 Session connection = ctx.session;
+                try {
+                   AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+                   if(userDoesExist == null){
+                       throw new NullPointerException();
+                   }
+                   try {
+                       GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
 
-                //sends LOAD_GAME to client who made request
+                       if (playerPool.get(gameDoesExist.gameID()) == null) {
+                           playerPool.put(gameDoesExist.gameID(), new ArrayList<>(List.of(connection)));
+                       } else {
+                           ArrayList<Session> pool = playerPool.get(gameDoesExist.gameID());
+                           pool.add(connection);
+                       }
+                       //sends LOAD_GAME to client who made request
+                       LoadGameMessage joinedMessage = new LoadGameMessage(gameDoesExist.game());
 
-                //tells everyone else in pool that someone joined
+                       sendToOne(connection, joinedMessage);
+
+                       //tells everyone else in pool that someone joined
+
+                       NotificationMessage connectedMessage = new NotificationMessage(
+                               String.format("%s connected to game", userDoesExist.username()));
+
+                       broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, connectedMessage);
+                   } catch (FailedToConnectException | NullPointerException e) {
+                       ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                       sendToOne(connection, handleMsg);
+                   }
+
+                } catch (FailedToConnectException | NullPointerException e) {
+                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+                    sendToOne(connection, handleMsg);
+                    return;
+                }
 
             }
+
             case MAKE_MOVE -> { //makes move and updates for everyone
                 //check move is valid
 
@@ -72,5 +120,33 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
     }
+
+    public void broadcastTo(List<Session> connectedPlayers, Session excludeFrom, ServerMessage msg){
+
+        for(Session s : connectedPlayers){
+            if (s.equals(excludeFrom)){
+                continue;
+            }
+            if (!s.isOpen()) {
+                connectedPlayers.remove(s);
+                continue;
+            }
+            try {
+                s.getRemote().sendString(new Gson().toJson(msg));
+            } catch (IOException ex) {
+                connectedPlayers.remove(s);
+            }
+        }
+
+    }
+
+    public void sendToOne(Session connection, ServerMessage msg){
+        try {
+            connection.getRemote().sendString(new Gson().toJson(msg));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 
 }

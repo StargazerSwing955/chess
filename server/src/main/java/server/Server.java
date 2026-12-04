@@ -14,7 +14,7 @@ public class Server {
     private final DataAccessGames gameMemory = new GameDataDataAccess();
 
     private final Handler handler = new Handler(authMemory,userMemory,gameMemory);
-    private final WebsocketHandler webSocketHandler = new WebsocketHandler();
+    private final WebsocketHandler webSocketHandler = new WebsocketHandler(authMemory,gameMemory);
 
     public Server() {
         try {
