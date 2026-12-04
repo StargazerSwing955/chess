@@ -100,12 +100,21 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
                     try {
                         GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
+                        if (!userDoesExist.username().equals(gameDoesExist.whiteUsername())&&
+                                !userDoesExist.username().equals(gameDoesExist.blackUsername())){
+                            ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
+                            sendToOne(connection, notPlayerError);
+                            return;
+                        }
 
-                        //check move is valid //
+                        //check move is valid //alphabetic to numeric move coding
+
 
                         //game is updated with move made
 
+
                         //send LOAD_GAME to everyone
+
 
                         //send Notification to all but sender that move was made
 
@@ -177,7 +186,12 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
                     try {
                         GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
-
+                        if (!userDoesExist.username().equals(gameDoesExist.whiteUsername())&&
+                                !userDoesExist.username().equals(gameDoesExist.blackUsername())){
+                            ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
+                            sendToOne(connection, notPlayerError);
+                            return;
+                        }
                         //set game as complete
                         //run chess resign and then push to update board?
                         gameDoesExist.game().resignGame();
