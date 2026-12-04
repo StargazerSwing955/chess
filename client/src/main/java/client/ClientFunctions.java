@@ -6,14 +6,15 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 import model.*;
 import ui.EscapeSequences;
+import websocket.commands.UserGameCommand;
 
 import java.util.Scanner;
 
-public class ClientFunctions {
+public class ClientFunctions implements EventObserver{
 
     Scanner scanner = new Scanner(System.in);
     ServerFacade facade = new ServerFacade("http://localhost:8080");
-    WebSocketFacade wsFacade = new WebSocketFacade("http://localhost:8080");
+    WebSocketFacade wsFacade = new WebSocketFacade("http://localhost:8080", this);
     boolean isSignedIn = false;
     boolean isInGame = false;
     String auToken = null;
@@ -72,14 +73,14 @@ public class ClientFunctions {
                        yield "Please write move as starting ending positions";
                    }
                }
-               case "highlight" -> highLightMoves();
-               case "redraw" -> {
+               case "highlight" -> {
                    if (tokens.length == 1) {
-                       yield redrawBoard();
-                   } else{
+                       yield highLightMoves();
+                   } else {
                        yield "Please type only the command to redraw the board";
                    }
                }
+               case "redraw" -> redrawBoard();
                case "leave" -> {
                    if (tokens.length == 1) {
                        yield leaveGame();
@@ -93,7 +94,7 @@ public class ClientFunctions {
 
             };
         }
-        else {
+        else { //logged in, not in game
             return switch (cmd) {
                 case "logout"-> logout();
                 case "list" -> listGames();
@@ -234,7 +235,8 @@ public class ClientFunctions {
             JoinRequest joinReq = new JoinRequest(color, gameId);
             facade.joinFacade(joinReq,auToken);
 
-            //get game and print it
+            //get game and print it //call facade here for game print instead
+            wsFacade.joinGamePool(gameId,auToken);
             ChessGame joinedGame = gameList.games().get(gameId-1).game();
             printGame(joinedGame, color);
 
@@ -255,8 +257,10 @@ public class ClientFunctions {
             throw new RuntimeException("Game Id must be a number");
         }
         if((gameList.games().size()>= gameId)&&(gameId>0)) {
+            //call facade here for game print instead
             ChessGame joinedGame = gameList.games().get(gameId - 1).game();
             printGame(joinedGame, ChessGame.TeamColor.WHITE);
+
             return "Joined game as observer\n";
         }else{
             return "Game does not exist\n";
@@ -265,12 +269,9 @@ public class ClientFunctions {
 
     //redraw board
     public String redrawBoard(){
-        //get stuff to draw board again
         printGame(gameList.games().get(gameId).game(), color);
-
         return "\n";
     }
-
 
 
     public static void printGame(ChessGame game, ChessGame.TeamColor colorPOV){
@@ -350,7 +351,6 @@ public class ClientFunctions {
 
     //leave game
     public String leaveGame(){
-        //either change the join function or make new function to join as null
 
         isInGame = false;
         return "Game abandoned\n";
@@ -358,13 +358,17 @@ public class ClientFunctions {
 
     //resign
     public String resignFromGame(){
-        //make resignation state in ChessGame??
 
         isInGame = false;
         return "You resigned\n";
     }
 
 
+    @Override
+    public void handleEvent(UserGameCommand command) {
+        switch (command.getCommandType()){
 
+        }
 
+    }
 }

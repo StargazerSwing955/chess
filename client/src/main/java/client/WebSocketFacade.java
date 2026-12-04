@@ -1,7 +1,11 @@
 package client;
 
+import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import model.AuthData;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 
 import java.io.IOException;
@@ -12,7 +16,7 @@ public class WebSocketFacade extends Endpoint {
 
     private final Session session;
 
-    public WebSocketFacade(String url) throws RuntimeException {
+    public WebSocketFacade(String url, EventObserver eventObserver) throws RuntimeException {
         try {
             url = url.replace("http", "ws");
             URI socketURI = new URI(url + "/ws");
@@ -24,7 +28,7 @@ public class WebSocketFacade extends Endpoint {
             // Set incoming message handler
             this.session.addMessageHandler(String.class, message -> {
                 UserGameCommand notification = new Gson().fromJson(message, UserGameCommand.class);
-                //notificationObserver.notify(notification);
+                eventObserver.handleEvent(notification);
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new RuntimeException(ex.getMessage());
@@ -35,10 +39,37 @@ public class WebSocketFacade extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    //joinGame
+    //joinGame (send connect msg)
+    public void joinGamePool(Integer gameId, String authToken){
+        String command = new Gson().toJson(new UserGameCommand(UserGameCommand.CommandType.CONNECT,
+                authToken, gameId));
+        try {
+            session.getBasicRemote().sendText(command);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
-    //
+    }
+
+    //make move (convert to ChessMove)
+    public void makeMove(Integer gameId, String authToken, ChessMove move){
+        String command = new Gson().toJson(new MakeMoveCommand(authToken, gameId, move));
+
+    }
 
 
+    //leave game
+    public void leaveGamePool(Integer gameId, String authToken){
+        String command = new Gson().toJson(new UserGameCommand(UserGameCommand.CommandType.LEAVE,
+                authToken, gameId));
+    }
 
-}
+
+    //resign
+    public void resignFromGame(Integer gameId, String authToken){
+        String command = new Gson().toJson(new UserGameCommand(UserGameCommand.CommandType.RESIGN,
+                authToken, gameId));
+    }
+
+
+    }
