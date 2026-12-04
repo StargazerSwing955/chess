@@ -138,10 +138,11 @@ public class GameDataDataAccess implements DataAccessGames{
     @Override
     public void updateGame(GameData updatedGame) throws FailedToConnectException{
         try (var conn = DatabaseManager.getConnection()) {
+            String json = new Gson().toJson(updatedGame.game());
             String updateStatement = "UPDATE games SET game = ? WHERE gameID =?";
 
             try (var preparedStatement = conn.prepareStatement(updateStatement)) {
-                preparedStatement.setString(1, String.valueOf(updatedGame.game()));
+                preparedStatement.setString(1, String.valueOf(json));
                 preparedStatement.setString(2, String.valueOf(updatedGame.gameID()));
 
                 preparedStatement.executeUpdate();

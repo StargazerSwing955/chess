@@ -186,6 +186,9 @@ public class ChessGame {
         if (possibleMoves.isEmpty()){
             movePossible = false;
         }
+        if(isGameOver){
+            movePossible = false;
+        }
         return movePossible;
     }
 
