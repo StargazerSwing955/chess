@@ -1,5 +1,6 @@
 package server;
 
+import chess.ChessGame;
 import com.google.gson.Gson;
 import dataaccess.DataAccessAuth;
 import dataaccess.DataAccessGames;
@@ -67,7 +68,6 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                        }
                        //sends LOAD_GAME to client who made request
                        LoadGameMessage joinedMessage = new LoadGameMessage(gameDoesExist.game());
-
                        sendToOne(connection, joinedMessage);
 
                        //tells everyone else in pool that someone joined
@@ -101,7 +101,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     try {
                         GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
 
-                        //check move is valid
+                        //check move is valid //
 
                         //game is updated with move made
 
@@ -111,7 +111,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
                         //if game over, send Notification to all but sender
                         if(gameDoesExist.game().isGameOver){
-
+                            NotificationMessage connectedMessage = new NotificationMessage(String.format("%s has won. %s is over",
+                                    userDoesExist.username(), gameDoesExist.gameName()));
+                            broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
                         }
 
                     } catch (FailedToConnectException | NullPointerException e) {
@@ -139,6 +141,13 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                         if (playerPool.get(gameDoesExist.gameID()) == null) {
                             throw new NullPointerException();
                         } else {
+                            // if player, use dao's join to remove
+                            if (userDoesExist.username().equals(gameDoesExist.whiteUsername())){
+                                gameDAO.joinGame(ChessGame.TeamColor.WHITE,null,gameDoesExist.gameID());
+                            } else if (userDoesExist.username().equals(gameDoesExist.blackUsername())){
+                                gameDAO.joinGame(ChessGame.TeamColor.BLACK,null,gameDoesExist.gameID());
+                            }
+
                             ArrayList<Session> pool = playerPool.get(gameDoesExist.gameID());
                             pool.remove(connection);
                         }
@@ -171,6 +180,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
                         //set game as complete
                         //run chess resign and then push to update board?
+                        gameDoesExist.game().resignGame();
+                        gameDAO.updateGame(gameDoesExist);
 
                         //send Notification to everyone that game is over
                         NotificationMessage connectedMessage = new NotificationMessage(String.format("%s has resigned. %s is over",
@@ -198,8 +209,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void broadcastTo(List<Session> connectedPlayers, Session excludeFrom, ServerMessage msg){
-        synchronized (connectedPlayers) {
-            for (Session s : connectedPlayers) {
+        List<Session> temp = new ArrayList<>(connectedPlayers);
+        for (Session s : temp) {
                 if (s.equals(excludeFrom)) {
                     continue;
                 }
@@ -213,7 +224,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     connectedPlayers.remove(s);
                 }
             }
-        }
+
     }
 
     public void sendToOne(Session connection, ServerMessage msg){

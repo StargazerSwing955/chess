@@ -16,6 +16,8 @@ public interface DataAccessGames {
 
     void joinGame(ChessGame.TeamColor teamColor, String username, int gameId) throws FailedToConnectException;
 
+    void updateGame(GameData updatedGame) throws FailedToConnectException;
+
     void deleteGames() throws FailedToConnectException;
 
 }

@@ -1,6 +1,7 @@
 package dataaccess;
 
 import chess.ChessGame;
+import exceptions.FailedToConnectException;
 import model.GameData;
 
 import java.util.Collection;
@@ -43,6 +44,11 @@ public class GameDataMemory implements DataAccessGames {
                         gameToJoin.gameName(),gameToJoin.game()));
             }
         }
+    }
+
+    @Override
+    public void updateGame(GameData updatedGame) throws FailedToConnectException {
+
     }
 
     @Override

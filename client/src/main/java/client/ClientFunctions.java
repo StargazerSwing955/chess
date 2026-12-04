@@ -46,14 +46,14 @@ public class ClientFunctions {
         if(!isSignedIn) {
             return switch (cmd) {
                 case "register" -> {
-                    if(tokens.length ==4) {
+                    if(tokens.length == 4) {
                         yield register(tokens[1], tokens[2], tokens[3]);
                     }else{
                         yield "To register please give username, password, and email\n";
                     }
                 }
                 case "login" -> {
-                    if(tokens.length ==3) {
+                    if(tokens.length == 3) {
                         yield login(tokens[1], tokens[2]);
                     }else{
                         yield "To login please give username and password\n";
@@ -74,14 +74,14 @@ public class ClientFunctions {
                }
                case "highlight" -> highLightMoves();
                case "redraw" -> {
-                   if (tokens.length ==1) {
+                   if (tokens.length == 1) {
                        yield redrawBoard();
                    } else{
                        yield "Please type only the command to redraw the board";
                    }
                }
                case "leave" -> {
-                   if (tokens.length ==1) {
+                   if (tokens.length == 1) {
                        yield leaveGame();
                    } else{
                        yield "Please type only the command to leave";

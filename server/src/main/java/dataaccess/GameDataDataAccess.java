@@ -134,6 +134,28 @@ public class GameDataDataAccess implements DataAccessGames{
         }
     }
 
+    //update game
+    @Override
+    public void updateGame(GameData updatedGame) throws FailedToConnectException{
+        try (var conn = DatabaseManager.getConnection()) {
+            String updateStatement = "UPDATE games SET game = ? WHERE gameID =?";
+
+            try (var preparedStatement = conn.prepareStatement(updateStatement)) {
+                preparedStatement.setString(1, String.valueOf(updatedGame.game()));
+                preparedStatement.setString(2, String.valueOf(updatedGame.gameID()));
+
+                preparedStatement.executeUpdate();
+            }
+
+
+        } catch (SQLException | DataAccessException e) {
+            throw new FailedToConnectException("failed to connect");
+        }
+
+    }
+
+
+
 
     @Override
     public void deleteGames() throws FailedToConnectException {
