@@ -158,10 +158,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                                     String.format("%s made a move", userDoesExist.username()));
 
                             broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, moveMessage);
-                            System.out.println(gameEditing.isGameOver);
                             //if game over, send Notification to all but sender, after move is made
                             if(gameEditing.isGameOver == true){
-                                System.out.println("got here");
                                 NotificationMessage wonMessage = new NotificationMessage(String.format("%s has won. %s is over",
                                         userDoesExist.username(), gameDoesExist.gameName()));
                                 broadcastTo(playerPool.get(gameDoesExist.gameID()), null, wonMessage);
