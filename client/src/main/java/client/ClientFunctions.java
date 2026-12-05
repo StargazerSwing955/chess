@@ -4,9 +4,14 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
+import com.google.gson.Gson;
 import model.*;
 import ui.EscapeSequences;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.util.Scanner;
 
@@ -68,29 +73,26 @@ public class ClientFunctions implements EventObserver{
             return switch (cmd){
                case "move" -> {
                    if (tokens.length == 3) {
-                      yield makeMove();
-                   }else{
-                       yield "Please write move as starting ending positions";
+                      yield makeMove(tokens[1], tokens[2], null);
+                   } else if(tokens.length == 4){
+                       yield makeMove(tokens[1], tokens[2], tokens[3]);
+                   }
+                   else{
+                       yield "Please write move as starting ending positions\n" +
+                               "In case of pawn promotion, please include promotion piece type\n";
                    }
                }
                case "highlight" -> {
-                   if (tokens.length == 1) {
-                       yield highLightMoves();
-                   } else {
-                       yield "Please type only the command to redraw the board";
+                   if (tokens.length == 2) yield highLightMoves(tokens[1]);
+                   else {
+                       yield "Please include the piece to highlight\n";
                    }
                }
                case "redraw" -> redrawBoard();
-               case "leave" -> {
-                   if (tokens.length == 1) {
-                       yield leaveGame();
-                   } else{
-                       yield "Please type only the command to leave";
-                   }
-               }
+               case "leave" -> leaveGame();
                case "resign" -> resignFromGame();
                case "help"->help();
-               default -> "Invalid input. Please type 'help' for list of inputs \n";
+               default -> "Invalid input. Please type 'help' for list of inputs\n";
 
             };
         }
@@ -238,7 +240,7 @@ public class ClientFunctions implements EventObserver{
             //get game and print it //call facade here for game print instead
             wsFacade.joinGamePool(gameId,auToken);
             ChessGame joinedGame = gameList.games().get(gameId-1).game();
-            printGame(joinedGame, color);
+            //printGame(joinedGame, color);
 
             isInGame = true;
             return "Joined game as "+joinColor+"\n";
@@ -256,11 +258,13 @@ public class ClientFunctions implements EventObserver{
         } catch (NumberFormatException e) {
             throw new RuntimeException("Game Id must be a number");
         }
+        gameList = facade.gameListFacade(new AuthData(auToken, null));
         if((gameList.games().size()>= gameId)&&(gameId>0)) {
             //call facade here for game print instead
             ChessGame joinedGame = gameList.games().get(gameId - 1).game();
-            printGame(joinedGame, ChessGame.TeamColor.WHITE);
-
+            //printGame(joinedGame, ChessGame.TeamColor.WHITE);
+            wsFacade.joinGamePool(gameId,auToken);
+            isInGame = true;
             return "Joined game as observer\n";
         }else{
             return "Game does not exist\n";
@@ -269,8 +273,8 @@ public class ClientFunctions implements EventObserver{
 
     //redraw board
     public String redrawBoard(){
-        printGame(gameList.games().get(gameId).game(), color);
-        return "\n";
+        printGame(gameList.games().get(gameId-1).game(), color);
+        return "";
     }
 
 
@@ -334,23 +338,25 @@ public class ClientFunctions implements EventObserver{
     }
 
     //make move
-    public String makeMove(){
+    public String makeMove(String startpos, String endpos, String promo){
         //call ChessGame's makeMove and pass update through db
         //check observer isn't trying to make a move
 
         return "Moved piece from [start] to [end]\n";
     }
 
+
     //highlight moves
-    public String highLightMoves(){
+    public String highLightMoves(String piecePosition){
         //use ChessGame's validMoves to highlight moves a piece can make
-        //observers can't do this
+        //observers can do also this
 
         return "Moves for this piece:\n";
     }
 
     //leave game
     public String leaveGame(){
+        wsFacade.leaveGamePool(gameId,auToken);
 
         isInGame = false;
         return "Game abandoned\n";
@@ -358,17 +364,30 @@ public class ClientFunctions implements EventObserver{
 
     //resign
     public String resignFromGame(){
+        wsFacade.resignFromGame(gameId,auToken);
 
         isInGame = false;
         return "You resigned\n";
     }
 
 
+
     @Override
-    public void handleEvent(UserGameCommand command) {
-        switch (command.getCommandType()){
+    public void handleEvent(ServerMessage message, String msg) {
+        switch (message.getServerMessageType()) {
+            case NOTIFICATION -> {
+                NotificationMessage notificationMessage = new Gson().fromJson(msg, NotificationMessage.class);
+                System.out.print(notificationMessage.message + "\n");
 
+            }
+            case LOAD_GAME -> {
+                LoadGameMessage loadGameMessage = new Gson().fromJson(msg, LoadGameMessage.class);
+                printGame(loadGameMessage.game, color);
+            }
+            case ERROR -> {
+                ErrorMessage erMessage = new Gson().fromJson(msg, ErrorMessage.class);
+                System.out.print(erMessage.errorMessage + "\n");
+            }
         }
-
     }
 }

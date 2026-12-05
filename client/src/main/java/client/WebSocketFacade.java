@@ -7,6 +7,7 @@ import jakarta.websocket.*;
 import model.AuthData;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.net.URI;
@@ -27,8 +28,8 @@ public class WebSocketFacade extends Endpoint {
 
             // Set incoming message handler
             this.session.addMessageHandler(String.class, message -> {
-                UserGameCommand notification = new Gson().fromJson(message, UserGameCommand.class);
-                eventObserver.handleEvent(notification);
+                ServerMessage notification = new Gson().fromJson(message, ServerMessage.class);
+                eventObserver.handleEvent(notification, message);
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new RuntimeException(ex.getMessage());
@@ -55,6 +56,11 @@ public class WebSocketFacade extends Endpoint {
     public void makeMove(Integer gameId, String authToken, ChessMove move){
         String command = new Gson().toJson(new MakeMoveCommand(authToken, gameId, move));
 
+        try {
+            session.getBasicRemote().sendText(command);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
@@ -62,6 +68,11 @@ public class WebSocketFacade extends Endpoint {
     public void leaveGamePool(Integer gameId, String authToken){
         String command = new Gson().toJson(new UserGameCommand(UserGameCommand.CommandType.LEAVE,
                 authToken, gameId));
+        try {
+            session.getBasicRemote().sendText(command);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
@@ -69,6 +80,11 @@ public class WebSocketFacade extends Endpoint {
     public void resignFromGame(Integer gameId, String authToken){
         String command = new Gson().toJson(new UserGameCommand(UserGameCommand.CommandType.RESIGN,
                 authToken, gameId));
+        try {
+            session.getBasicRemote().sendText(command);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

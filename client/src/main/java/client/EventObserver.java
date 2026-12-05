@@ -1,9 +1,9 @@
 package client;
 
-import websocket.commands.UserGameCommand;
+import websocket.messages.ServerMessage;
 
 public interface EventObserver {
 
-    public void handleEvent(UserGameCommand command);
+    public void handleEvent(ServerMessage message, String msg);
 
 }
