@@ -138,10 +138,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     return;
                 }
 
-
                 //check move is valid //alphabetic to numeric move coding
                 ChessMove moveToBeMade = moveCommand.getMove();
-
                 try {
                     switch (gameEditing.getTeamTurn()){
                         case BLACK ->{

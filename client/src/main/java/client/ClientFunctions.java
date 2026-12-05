@@ -83,7 +83,7 @@ public class ClientFunctions implements EventObserver{
                    }
                }
                case "highlight" -> {
-                   if (tokens.length == 2) yield highLightMoves(tokens[1]);
+                   if (tokens.length == 2) {yield highLightMoves(tokens[1]);}
                    else {
                        yield "Please include the piece to highlight\n";
                    }
