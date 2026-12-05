@@ -56,25 +56,22 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             case CONNECT -> { //makes connection for player and observer
                 Session connection = ctx.session;
                 poolConnectionHandler(connection, command);
-
             }
 
             case MAKE_MOVE -> { //makes move and updates for everyone
                 Session connection = ctx.session;
                 MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
                 makeMoveHandler(connection, command, moveCommand);
-
             }
 
             case LEAVE -> { //removes player from connection pool (and game)
                 Session connection = ctx.session;
                 leavePoolHandler(connection,command);
-
             }
+
             case RESIGN -> { //sets game in completed state
                 Session connection = ctx.session;
                 resignFromGameHandler(connection,command);
-
             }
 
         }
@@ -88,7 +85,6 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             try {
                 GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
-
                 if (playerPool.get(gameDoesExist.gameID()) == null) {
                     playerPool.put(gameDoesExist.gameID(), new ArrayList<>(List.of(connection)));
                 } else {
@@ -100,7 +96,6 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 sendToOne(connection, joinedMessage);
 
                 //tells everyone else in pool that someone joined
-
                 NotificationMessage connectedMessage = new NotificationMessage(
                         String.format("%s connected to game", userDoesExist.username()));
 
@@ -123,13 +118,11 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             if(userDoesExist == null){
                 throw new NullPointerException();
             }
-
             try {
                 GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
                 ChessGame gameEditing = gameDoesExist.game();
                 boolean isNotWhite = !userDoesExist.username().equals(gameDoesExist.whiteUsername());
                 boolean isNotBlack = !userDoesExist.username().equals(gameDoesExist.blackUsername());
-
 
                 //check if observer
                 if (isNotWhite && isNotBlack){
