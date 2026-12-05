@@ -55,70 +55,32 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
             case CONNECT -> { //makes connection for player and observer
                 Session connection = ctx.session;
-                PoolConnectionHandler(connection, command);
+                poolConnectionHandler(connection, command);
 
             }
 
             case MAKE_MOVE -> { //makes move and updates for everyone
                 Session connection = ctx.session;
                 MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
-                MakeMoveHandler(connection, command, moveCommand);
+                makeMoveHandler(connection, command, moveCommand);
 
             }
 
             case LEAVE -> { //removes player from connection pool (and game)
                 Session connection = ctx.session;
-                LeavePoolHandler(connection,command);
+                leavePoolHandler(connection,command);
 
             }
             case RESIGN -> { //sets game in completed state
                 Session connection = ctx.session;
-                try {
-                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
-                    if(userDoesExist == null){
-                        throw new NullPointerException();
-                    }
-
-                    try {
-                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
-                        if (!userDoesExist.username().equals(gameDoesExist.whiteUsername())&&
-                                !userDoesExist.username().equals(gameDoesExist.blackUsername())){
-                            ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
-                            sendToOne(connection, notPlayerError);
-                            return;
-                        }
-                        //set game as complete
-                        //run chess resign and then push to update board?
-                        if (gameDoesExist.game().isGameOver) {
-                            ErrorMessage gameOverMessage = new ErrorMessage("This game is already over");
-                            sendToOne(connection, gameOverMessage);
-                            return;
-                        }else{
-                            gameDoesExist.game().resignGame();
-                            gameDAO.updateGame(gameDoesExist);
-                        }
-
-                        //send Notification to everyone that game is over
-                        NotificationMessage connectedMessage = new NotificationMessage(String.format("%s has resigned. %s is over",
-                                userDoesExist.username(), gameDoesExist.gameName()));
-                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
-
-                    } catch (FailedToConnectException | NullPointerException e) {
-                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
-                        sendToOne(connection, handleMsg);
-                    }
-                } catch (FailedToConnectException | NullPointerException e) {
-                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
-                    sendToOne(connection, handleMsg);
-                    return;
-                }
+                resignFromGameHandler(connection,command);
 
             }
 
         }
     }
 
-    private void PoolConnectionHandler(Session connection, UserGameCommand command){
+    private void poolConnectionHandler(Session connection, UserGameCommand command){
         try {
             AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
             if(userDoesExist == null){
@@ -155,7 +117,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void MakeMoveHandler(Session connection, UserGameCommand command, MakeMoveCommand moveCommand){
+    private void makeMoveHandler(Session connection, UserGameCommand command, MakeMoveCommand moveCommand){
         try {
             AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
             if(userDoesExist == null){
@@ -242,7 +204,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void LeavePoolHandler(Session connection, UserGameCommand command){
+    private void leavePoolHandler(Session connection, UserGameCommand command){
         //remove sender from pool
         try {
             AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
@@ -283,7 +245,47 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
+    private void resignFromGameHandler(Session connection, UserGameCommand command){
+        try {
+            AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+            if(userDoesExist == null){
+                throw new NullPointerException();
+            }
 
+            try {
+                GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
+                if (!userDoesExist.username().equals(gameDoesExist.whiteUsername())&&
+                        !userDoesExist.username().equals(gameDoesExist.blackUsername())){
+                    ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
+                    sendToOne(connection, notPlayerError);
+                    return;
+                }
+                //set game as complete
+                //run chess resign and then push to update board?
+                if (gameDoesExist.game().isGameOver) {
+                    ErrorMessage gameOverMessage = new ErrorMessage("This game is already over");
+                    sendToOne(connection, gameOverMessage);
+                    return;
+                }else{
+                    gameDoesExist.game().resignGame();
+                    gameDAO.updateGame(gameDoesExist);
+                }
+
+                //send Notification to everyone that game is over
+                NotificationMessage connectedMessage = new NotificationMessage(String.format("%s has resigned. %s is over",
+                        userDoesExist.username(), gameDoesExist.gameName()));
+                broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
+
+            } catch (FailedToConnectException | NullPointerException e) {
+                ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                sendToOne(connection, handleMsg);
+            }
+        } catch (FailedToConnectException | NullPointerException e) {
+            ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+            sendToOne(connection, handleMsg);
+            return;
+        }
+    }
 
 
     @Override
