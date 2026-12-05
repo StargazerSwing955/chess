@@ -68,44 +68,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
             case LEAVE -> { //removes player from connection pool (and game)
                 Session connection = ctx.session;
-                //remove sender from pool
-                try {
-                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
-                    if(userDoesExist == null){
-                        throw new NullPointerException();
-                    }
+                LeavePoolHandler(connection,command);
 
-                    try {
-                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
-
-                        if (playerPool.get(gameDoesExist.gameID()) == null) {
-                            throw new NullPointerException();
-                        } else {
-                            // if player, use dao's join to remove
-                            if (userDoesExist.username().equals(gameDoesExist.whiteUsername())){
-                                gameDAO.joinGame(ChessGame.TeamColor.WHITE,null,gameDoesExist.gameID());
-                            } else if (userDoesExist.username().equals(gameDoesExist.blackUsername())){
-                                gameDAO.joinGame(ChessGame.TeamColor.BLACK,null,gameDoesExist.gameID());
-                            }
-
-                            ArrayList<Session> pool = playerPool.get(gameDoesExist.gameID());
-                            pool.remove(connection);
-                        }
-                        //send everyone left Notification that they were removed
-                        NotificationMessage connectedMessage = new NotificationMessage(
-                                String.format("%s left the game", userDoesExist.username()));
-
-                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
-
-                    } catch (FailedToConnectException | NullPointerException e) {
-                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
-                        sendToOne(connection, handleMsg);
-                    }
-                } catch (FailedToConnectException | NullPointerException e) {
-                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
-                    sendToOne(connection, handleMsg);
-                    return;
-                }
             }
             case RESIGN -> { //sets game in completed state
                 Session connection = ctx.session;
@@ -267,6 +231,46 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     return;
                 }
 
+            } catch (FailedToConnectException | NullPointerException e) {
+                ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                sendToOne(connection, handleMsg);
+            }
+        } catch (FailedToConnectException | NullPointerException e) {
+            ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+            sendToOne(connection, handleMsg);
+            return;
+        }
+    }
+
+    private void LeavePoolHandler(Session connection, UserGameCommand command){
+        //remove sender from pool
+        try {
+            AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+            if(userDoesExist == null){
+                throw new NullPointerException();
+            }
+
+            try {
+                GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
+
+                if (playerPool.get(gameDoesExist.gameID()) == null) {
+                    throw new NullPointerException();
+                } else {
+                    // if player, use dao's join to remove
+                    if (userDoesExist.username().equals(gameDoesExist.whiteUsername())){
+                        gameDAO.joinGame(ChessGame.TeamColor.WHITE,null,gameDoesExist.gameID());
+                    } else if (userDoesExist.username().equals(gameDoesExist.blackUsername())){
+                        gameDAO.joinGame(ChessGame.TeamColor.BLACK,null,gameDoesExist.gameID());
+                    }
+
+                    ArrayList<Session> pool = playerPool.get(gameDoesExist.gameID());
+                    pool.remove(connection);
+                }
+                //send everyone left Notification that they were removed
+                NotificationMessage connectedMessage = new NotificationMessage(
+                        String.format("%s left the game", userDoesExist.username()));
+
+                broadcastTo(playerPool.get(gameDoesExist.gameID()), null, connectedMessage);
 
             } catch (FailedToConnectException | NullPointerException e) {
                 ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
@@ -278,6 +282,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
     }
+
+
+
 
     @Override
     public void handleClose(WsCloseContext ctx) {
