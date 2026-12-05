@@ -1,9 +1,6 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import com.google.gson.Gson;
 import model.*;
 import ui.EscapeSequences;
@@ -13,6 +10,8 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Scanner;
 
 public class ClientFunctions implements EventObserver{
@@ -26,6 +25,7 @@ public class ClientFunctions implements EventObserver{
     ListGamesResult gameList;
     Integer gameId = 0;
     ChessGame.TeamColor color = ChessGame.TeamColor.WHITE;
+    ChessGame game = null;
 
     public void run() {
         System.out.println(" Welcome to the chess. Sign in to start.");
@@ -341,8 +341,44 @@ public class ClientFunctions implements EventObserver{
     public String makeMove(String startpos, String endpos, String promo){
         //call ChessGame's makeMove and pass update through db
         //check observer isn't trying to make a move
+        ChessPosition startingPos = stringToPositionConverter(startpos);
+        ChessPosition endingPos = stringToPositionConverter(endpos);
+        ChessPiece promoPiece = null;
+        switch (promo){
+            case "rook"->{
+                promoPiece = new ChessPiece(color, ChessPiece.PieceType.ROOK);
+                ChessMove toBeMade = new ChessMove(startingPos, endingPos, promoPiece.getPieceType());
+                wsFacade.makeMove(gameId,auToken,toBeMade);
+            }
+            case "knight"->{
+                promoPiece = new ChessPiece(color, ChessPiece.PieceType.KNIGHT);
+                ChessMove toBeMade = new ChessMove(startingPos, endingPos, promoPiece.getPieceType());
+                wsFacade.makeMove(gameId,auToken,toBeMade);
 
-        return "Moved piece from [start] to [end]\n";
+            }
+            case "queen"->{
+                promoPiece = new ChessPiece(color, ChessPiece.PieceType.QUEEN);
+                ChessMove toBeMade = new ChessMove(startingPos, endingPos, promoPiece.getPieceType());
+                wsFacade.makeMove(gameId,auToken,toBeMade);
+
+            }
+            case "bishop"-> {
+                promoPiece = new ChessPiece(color, ChessPiece.PieceType.BISHOP);
+                ChessMove toBeMade = new ChessMove(startingPos, endingPos, promoPiece.getPieceType());
+                wsFacade.makeMove(gameId,auToken,toBeMade);
+
+            }
+            case null, default -> {
+                promoPiece= null;
+                ChessMove toBeMade = new ChessMove(startingPos, endingPos, null);
+                wsFacade.makeMove(gameId,auToken,toBeMade);
+            }
+        }
+
+
+
+
+        return "Moved piece\n";
     }
 
 
@@ -350,6 +386,8 @@ public class ClientFunctions implements EventObserver{
     public String highLightMoves(String piecePosition){
         //use ChessGame's validMoves to highlight moves a piece can make
         //observers can do also this
+        Collection<ChessMove> possibleList = game.validMoves(stringToPositionConverter(piecePosition));
+
 
         return "Moves for this piece:\n";
     }
@@ -370,6 +408,16 @@ public class ClientFunctions implements EventObserver{
         return "You resigned\n";
     }
 
+    public ChessPosition stringToPositionConverter(String stringpos){
+        char colInput = stringpos.toLowerCase().charAt(0);
+        int col = colInput - 'a' + 1;
+        char rowChar = stringpos.charAt(1);
+
+        int row = Character.getNumericValue(rowChar);
+
+        return new ChessPosition(row, col);
+    }
+
 
 
     @Override
@@ -382,6 +430,7 @@ public class ClientFunctions implements EventObserver{
             }
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = new Gson().fromJson(msg, LoadGameMessage.class);
+                game = loadGameMessage.game;
                 printGame(loadGameMessage.game, color);
             }
             case ERROR -> {
