@@ -369,14 +369,10 @@ public class ClientFunctions implements EventObserver{
 
             }
             case null, default -> {
-                promoPiece= null;
                 ChessMove toBeMade = new ChessMove(startingPos, endingPos, null);
                 wsFacade.makeMove(gameId,auToken,toBeMade);
             }
         }
-
-
-
 
         return "Moved piece\n";
     }
