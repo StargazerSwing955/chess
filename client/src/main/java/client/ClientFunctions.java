@@ -10,8 +10,8 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Scanner;
 
 public class ClientFunctions implements EventObserver{
@@ -273,40 +273,62 @@ public class ClientFunctions implements EventObserver{
 
     //redraw board
     public String redrawBoard(){
-        printGame(gameList.games().get(gameId-1).game(), color);
+        printGame(gameList.games().get(gameId-1).game(), color, null);
         return "";
     }
 
+    //highlight moves
+    public String highLightMoves(String piecePosition){
+        //use ChessGame's validMoves to highlight moves a piece can make
+        //observers can do also this
+        Collection<ChessMove> possibleList = game.validMoves(stringToPositionConverter(piecePosition));
+        Collection<ChessPosition> endPosList = new ArrayList<>();
+        for(ChessMove move: possibleList){
+            endPosList.add(move.getEndPosition());
+        }
+        printGame(game, color, endPosList);
 
-    public static void printGame(ChessGame game, ChessGame.TeamColor colorPOV){
+        return " ";
+    }
+
+
+    public static void printGame(ChessGame game, ChessGame.TeamColor colorPOV, Collection<ChessPosition> potentialMoveList){
         ChessBoard board = game.getBoard();
         int startVal;
         int endVal;
         int iterator;
         String letterLabel;
         if (colorPOV== ChessGame.TeamColor.WHITE) {
-            startVal = 1;
-            endVal = 9;
-            iterator = 1;
-            letterLabel = "  A   B   C   D   E   F   G   H  ";
-        }else {
             startVal = 8;
             endVal = 0;
             iterator = -1;
             letterLabel = "  H   G   F   E   D   C   B   A  ";
+
+        } else {
+            startVal = 1;
+            endVal = 9;
+            iterator = 1;
+            letterLabel = "  A   B   C   D   E   F   G   H  ";
         }
 
         System.out.println(letterLabel);
         for (int row = startVal; row != endVal; row+=iterator) {
             System.out.print((9-row) + " ");
             for (int col = startVal; col != endVal; col+=iterator) {
-                if ((row + col) % 2 == 0) { // colors
+
+                ChessPosition endTest = new ChessPosition(row,col);
+                boolean isPos = isMovePossible(row, col, potentialMoveList);
+                if (isPos){
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW);
+                }else if ((row + col) % 2 == 0) { // colors
+
                     System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY);
                 } else {
+
                     System.out.print(EscapeSequences.SET_BG_COLOR_DARK_GREY);
                 }
 
-                ChessPiece squarePiece = board.getPiece(new ChessPosition(row,col));
+                ChessPiece squarePiece = board.getPiece(endTest);
                 if (squarePiece == null){
                     System.out.print(EscapeSequences.EMPTY);
                 }else if(squarePiece.getTeamColor() == ChessGame.TeamColor.BLACK){
@@ -318,7 +340,7 @@ public class ClientFunctions implements EventObserver{
                         case QUEEN -> System.out.print(EscapeSequences.BLACK_QUEEN);
                         case PAWN -> System.out.print(EscapeSequences.BLACK_PAWN);
                     }
-                } else{
+                }else{
                     switch (squarePiece.getPieceType()){
                         case ROOK -> System.out.print(EscapeSequences.WHITE_ROOK);
                         case KNIGHT -> System.out.print(EscapeSequences.WHITE_KNIGHT);
@@ -336,6 +358,22 @@ public class ClientFunctions implements EventObserver{
         System.out.println(letterLabel);
 
     }
+
+    public static boolean isMovePossible(int row, int col, Collection<ChessPosition> posList){
+        if(posList == null){
+            return false;
+        }
+
+        boolean isPos = false;
+        for(ChessPosition pos: posList){
+            if(pos.getRow() == row && pos.getColumn() == col){
+                isPos = true;
+            }
+        }
+
+        return isPos;
+    }
+
 
     //make move
     public String makeMove(String startpos, String endpos, String promo){
@@ -374,19 +412,9 @@ public class ClientFunctions implements EventObserver{
             }
         }
 
-        return "Moved piece\n";
+        return " ";
     }
 
-
-    //highlight moves
-    public String highLightMoves(String piecePosition){
-        //use ChessGame's validMoves to highlight moves a piece can make
-        //observers can do also this
-        Collection<ChessMove> possibleList = game.validMoves(stringToPositionConverter(piecePosition));
-
-
-        return "Moves for this piece:\n";
-    }
 
     //leave game
     public String leaveGame(){
@@ -427,7 +455,7 @@ public class ClientFunctions implements EventObserver{
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = new Gson().fromJson(msg, LoadGameMessage.class);
                 game = loadGameMessage.game;
-                printGame(loadGameMessage.game, color);
+                printGame(loadGameMessage.game, color, null);
             }
             case ERROR -> {
                 ErrorMessage erMessage = new Gson().fromJson(msg, ErrorMessage.class);
