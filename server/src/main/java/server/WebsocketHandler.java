@@ -62,92 +62,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             case MAKE_MOVE -> { //makes move and updates for everyone
                 Session connection = ctx.session;
                 MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
-                MakeMoveHandler(connection, moveCommand);
-                try {
-                    AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
-                    if(userDoesExist == null){
-                        throw new NullPointerException();
-                    }
-
-                    try {
-                        GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
-                        ChessGame gameEditing = gameDoesExist.game();
-                        boolean isNotWhite = !userDoesExist.username().equals(gameDoesExist.whiteUsername());
-                        boolean isNotBlack = !userDoesExist.username().equals(gameDoesExist.blackUsername());
-
-
-                        //check if observer
-                        if (isNotWhite && isNotBlack){
-                            ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
-                            sendToOne(connection, notPlayerError);
-                            return;
-                        }
-
-                        //check game not over
-                        if (gameEditing.isGameOver) {
-                            ErrorMessage gameOverMessage = new ErrorMessage("This game is already over");
-                            sendToOne(connection, gameOverMessage);
-                            return;
-                        }
-
-
-                        //check move is valid //alphabetic to numeric move coding
-                        ChessMove moveToBeMade = moveCommand.getMove();
-
-                        try {
-                            switch (gameEditing.getTeamTurn()){
-                                case BLACK ->{
-                                    if(isNotBlack){
-                                        ErrorMessage notTurnMessage = new ErrorMessage("It is black's turn");
-                                        sendToOne(connection, notTurnMessage);
-                                        return;
-                                    }
-                                }
-                                case WHITE -> {
-                                    if(isNotWhite){
-                                        ErrorMessage notTurnMessage = new ErrorMessage("It is white's turn");
-                                        sendToOne(connection, notTurnMessage);
-                                        return;
-                                    }
-                                }
-                            }
-                            gameEditing.makeMove(moveToBeMade);
-                            //game is updated with move made
-                            gameDAO.updateGame(gameDoesExist);
-
-                            //send LOAD_GAME to everyone
-                            LoadGameMessage moveMade = new LoadGameMessage(gameDoesExist.game());
-
-                            broadcastTo(playerPool.get(gameDoesExist.gameID()), null, moveMade);
-
-                            //send Notification to all but sender that move was made
-                            NotificationMessage moveMessage = new NotificationMessage(
-                                    String.format("%s made a move", userDoesExist.username()));
-
-                            broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, moveMessage);
-                            //if game over, send Notification to all but sender, after move is made
-                            if(gameEditing.isGameOver == true){
-                                NotificationMessage wonMessage = new NotificationMessage(String.format("%s has won. %s is over",
-                                        userDoesExist.username(), gameDoesExist.gameName()));
-                                broadcastTo(playerPool.get(gameDoesExist.gameID()), null, wonMessage);
-                            }
-
-                        } catch (InvalidMoveException e) {
-                            ErrorMessage badMoveMessage = new ErrorMessage("Move invalid");
-                            sendToOne(connection, badMoveMessage);
-                            return;
-                        }
-
-
-                    } catch (FailedToConnectException | NullPointerException e) {
-                        ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
-                        sendToOne(connection, handleMsg);
-                    }
-                } catch (FailedToConnectException | NullPointerException e) {
-                    ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
-                    sendToOne(connection, handleMsg);
-                    return;
-                }
+                MakeMoveHandler(connection, command, moveCommand);
 
             }
 
@@ -276,8 +191,92 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void MakeMoveHandler(Session connection,MakeMoveCommand moveCommand){
+    private void MakeMoveHandler(Session connection, UserGameCommand command, MakeMoveCommand moveCommand){
+        try {
+            AuthData userDoesExist = authDAO.getAuthData(command.getAuthToken());
+            if(userDoesExist == null){
+                throw new NullPointerException();
+            }
 
+            try {
+                GameData gameDoesExist = gameDAO.giveGame(command.getGameID());
+                ChessGame gameEditing = gameDoesExist.game();
+                boolean isNotWhite = !userDoesExist.username().equals(gameDoesExist.whiteUsername());
+                boolean isNotBlack = !userDoesExist.username().equals(gameDoesExist.blackUsername());
+
+
+                //check if observer
+                if (isNotWhite && isNotBlack){
+                    ErrorMessage notPlayerError = new ErrorMessage("Only players can perform this action");
+                    sendToOne(connection, notPlayerError);
+                    return;
+                }
+
+                //check game not over
+                if (gameEditing.isGameOver) {
+                    ErrorMessage gameOverMessage = new ErrorMessage("This game is already over");
+                    sendToOne(connection, gameOverMessage);
+                    return;
+                }
+
+
+                //check move is valid //alphabetic to numeric move coding
+                ChessMove moveToBeMade = moveCommand.getMove();
+
+                try {
+                    switch (gameEditing.getTeamTurn()){
+                        case BLACK ->{
+                            if(isNotBlack){
+                                ErrorMessage notTurnMessage = new ErrorMessage("It is black's turn");
+                                sendToOne(connection, notTurnMessage);
+                                return;
+                            }
+                        }
+                        case WHITE -> {
+                            if(isNotWhite){
+                                ErrorMessage notTurnMessage = new ErrorMessage("It is white's turn");
+                                sendToOne(connection, notTurnMessage);
+                                return;
+                            }
+                        }
+                    }
+                    gameEditing.makeMove(moveToBeMade);
+                    //game is updated with move made
+                    gameDAO.updateGame(gameDoesExist);
+
+                    //send LOAD_GAME to everyone
+                    LoadGameMessage moveMade = new LoadGameMessage(gameDoesExist.game());
+
+                    broadcastTo(playerPool.get(gameDoesExist.gameID()), null, moveMade);
+
+                    //send Notification to all but sender that move was made
+                    NotificationMessage moveMessage = new NotificationMessage(
+                            String.format("%s made a move", userDoesExist.username()));
+
+                    broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, moveMessage);
+                    //if game over, send Notification to all but sender, after move is made
+                    if(gameEditing.isGameOver == true){
+                        NotificationMessage wonMessage = new NotificationMessage(String.format("%s has won. %s is over",
+                                userDoesExist.username(), gameDoesExist.gameName()));
+                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, wonMessage);
+                    }
+
+                } catch (InvalidMoveException e) {
+                    ErrorMessage badMoveMessage = new ErrorMessage("Move invalid");
+                    sendToOne(connection, badMoveMessage);
+                    return;
+                }
+
+
+            } catch (FailedToConnectException | NullPointerException e) {
+                ErrorMessage handleMsg = new ErrorMessage("Could not complete request, no game exists");
+                sendToOne(connection, handleMsg);
+            }
+        } catch (FailedToConnectException | NullPointerException e) {
+            ErrorMessage handleMsg = new ErrorMessage("Could not complete request, invalid user");
+            sendToOne(connection, handleMsg);
+            return;
+        }
     }
 
     @Override
