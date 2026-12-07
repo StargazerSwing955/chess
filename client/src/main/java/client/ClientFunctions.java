@@ -24,7 +24,7 @@ public class ClientFunctions implements EventObserver{
     ListGamesResult gameList;
     Integer gameId = 0;
     ChessGame.TeamColor color = ChessGame.TeamColor.WHITE;
-    ChessGame game = null;
+    ChessGame game = new ChessGame();
 
     public void run() {
         System.out.println(" Welcome to the chess. Sign in to start.");
@@ -388,9 +388,15 @@ public class ClientFunctions implements EventObserver{
     public String makeMove(String startpos, String endpos, String promo){
         //call ChessGame's makeMove and pass update through db
         //check observer isn't trying to make a move
+
+        if (!(isValidMoveInput(startpos) && isValidMoveInput(endpos))){
+            return "Please write column letter then row number\n";
+        }
+
+
         ChessPosition startingPos = stringToPositionConverter(startpos);
         ChessPosition endingPos = stringToPositionConverter(endpos);
-        ChessPiece promoPiece = null;
+        ChessPiece promoPiece;
         switch (promo){
             case "rook"->{
                 promoPiece = new ChessPiece(color, ChessPiece.PieceType.ROOK);
@@ -455,6 +461,16 @@ public class ClientFunctions implements EventObserver{
         return new ChessPosition(row, col);
     }
 
+    public boolean isValidMoveInput(String move){
+        boolean isValid = true;
+        char r = move.toLowerCase().charAt(0);
+        char c = move.toLowerCase().charAt(1);
+        if (!(Character.isAlphabetic(r) && Character.isDigit(c))){
+            isValid = false;
+        }
+        return isValid;
+    }
+
 
 
     @Override
@@ -463,7 +479,6 @@ public class ClientFunctions implements EventObserver{
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = new Gson().fromJson(msg, NotificationMessage.class);
                 System.out.print(notificationMessage.message + "\n");
-
             }
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = new Gson().fromJson(msg, LoadGameMessage.class);
