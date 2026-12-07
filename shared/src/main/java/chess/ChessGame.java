@@ -20,6 +20,7 @@ public class ChessGame {
      private TeamColor turnColor = TeamColor.WHITE;
      private ChessBoard board = new ChessBoard();
      public Boolean isGameOver = false;
+     public Boolean isStalemate = false;
 
 
 
@@ -231,6 +232,7 @@ public class ChessGame {
 
         if(!checkBoardForCheck(board, teamColor) && !canMove(board, teamColor)){
             isGameOver = true;
+            isStalemate = true;
             return true;
         }
         return false;

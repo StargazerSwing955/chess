@@ -2,6 +2,7 @@ package server;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessAuth;
@@ -158,7 +159,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     return;
                 }
 
-                //check move is valid //alphabetic to numeric move coding
+                //check move is valid
                 ChessMove moveToBeMade = moveCommand.getMove();
                 try {
                     switch (gameEditing.getTeamTurn()){
@@ -187,13 +188,19 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     broadcastTo(playerPool.get(gameDoesExist.gameID()), null, moveMade);
 
                     //send Notification to all but sender that move was made
-                    NotificationMessage moveMessage = new NotificationMessage(
-                            String.format("%s made a move", userDoesExist.username()));
+                    // numeric to alphabetic move coding for message
+
+                    NotificationMessage moveMessage = moveMessageConverter(moveToBeMade.getStartPosition(),
+                            moveToBeMade.getEndPosition(), userDoesExist);
 
                     broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, moveMessage);
                     //if game over, send Notification to all but sender, after move is made
-                    if(gameEditing.isGameOver == true){
-                        NotificationMessage wonMessage = new NotificationMessage(String.format("%s has won. %s is over",
+                    if(gameEditing.isGameOver && gameEditing.isStalemate){
+                        NotificationMessage wonMessage = new NotificationMessage(String.format("%s has caused stalemate. %s is over",
+                                userDoesExist.username(), gameDoesExist.gameName()));
+                        broadcastTo(playerPool.get(gameDoesExist.gameID()), null, wonMessage);
+                    }else if(gameEditing.isGameOver){
+                        NotificationMessage wonMessage = new NotificationMessage(String.format("%s has made won. %s is over",
                                 userDoesExist.username(), gameDoesExist.gameName()));
                         broadcastTo(playerPool.get(gameDoesExist.gameID()), null, wonMessage);
                     }
@@ -214,6 +221,25 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
     }
+
+    public NotificationMessage moveMessageConverter (ChessPosition start, ChessPosition end, AuthData user){
+        NotificationMessage message;
+        String startCon = movePositionConverter(start);
+        String endCon = movePositionConverter(end);
+
+        message = new NotificationMessage(
+                String.format("%s made move %s %s", user.username(), start, end));
+
+        return message;
+    }
+
+    public String movePositionConverter(ChessPosition pos){
+        String row = String.valueOf((char) ('A' + pos.getRow() - 1));
+        String col = String.valueOf((char) ('A' + pos.getColumn() - 1));
+
+        return row+col;
+    }
+
 
     private void leavePoolHandler(Session connection, UserGameCommand command){
         //remove sender from pool
