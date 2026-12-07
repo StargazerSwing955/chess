@@ -228,16 +228,16 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String endCon = movePositionConverter(end);
 
         message = new NotificationMessage(
-                String.format("%s made move %s %s", user.username(), start, end));
+                String.format("%s made move %s %s", user.username(), startCon, endCon));
 
         return message;
     }
 
     public String movePositionConverter(ChessPosition pos){
-        String row = String.valueOf((char) ('A' + pos.getRow() - 1));
+        String row = String.valueOf(pos.getRow()); //
         String col = String.valueOf((char) ('A' + pos.getColumn() - 1));
 
-        return row+col;
+        return col+row;
     }
 
 

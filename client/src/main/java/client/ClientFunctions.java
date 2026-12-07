@@ -286,7 +286,7 @@ public class ClientFunctions implements EventObserver{
 
     //redraw board
     public String redrawBoard(){
-        printGame(gameList.games().get(gameId-1).game(), color, null);
+        printGame(game, color, null);
         return "";
     }
 
