@@ -330,7 +330,7 @@ public class ClientFunctions implements EventObserver{
                     System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW);
                 }else if ((row + col) % 2 == 0) { // colors
 
-                    System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY);
+                    System.out.print(EscapeSequences.SET_BG_COLOR_DARK_GREEN);
                 } else {
 
                     System.out.print(EscapeSequences.SET_BG_COLOR_DARK_GREY);
@@ -374,8 +374,9 @@ public class ClientFunctions implements EventObserver{
 
         boolean isPos = false;
         for(ChessPosition pos: posList){
-            if(pos.getRow() == row && pos.getColumn() == col){
+            if (pos.getRow() == row && pos.getColumn() == col) {
                 isPos = true;
+                break;
             }
         }
 
@@ -414,9 +415,13 @@ public class ClientFunctions implements EventObserver{
                 wsFacade.makeMove(gameId,auToken,toBeMade);
 
             }
-            case null, default -> {
+            case null -> {
                 ChessMove toBeMade = new ChessMove(startingPos, endingPos, null);
                 wsFacade.makeMove(gameId,auToken,toBeMade);
+            }
+            default -> {
+                return "Please write move as starting ending positions\n" +
+                        "In case of pawn promotion, please include promotion piece type\n";
             }
         }
 
