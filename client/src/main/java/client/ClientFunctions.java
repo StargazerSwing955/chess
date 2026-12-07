@@ -4,7 +4,6 @@ import chess.*;
 import com.google.gson.Gson;
 import model.*;
 import ui.EscapeSequences;
-import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -284,6 +283,7 @@ public class ClientFunctions implements EventObserver{
         Collection<ChessMove> possibleList = game.validMoves(stringToPositionConverter(piecePosition));
         Collection<ChessPosition> endPosList = new ArrayList<>();
         for(ChessMove move: possibleList){
+            endPosList.add(move.getStartPosition()); //start positions should all be the same
             endPosList.add(move.getEndPosition());
         }
         printGame(game, color, endPosList);
@@ -294,27 +294,35 @@ public class ClientFunctions implements EventObserver{
 
     public static void printGame(ChessGame game, ChessGame.TeamColor colorPOV, Collection<ChessPosition> potentialMoveList){
         ChessBoard board = game.getBoard();
-        int startVal;
-        int endVal;
-        int iterator;
+        int startValRows;
+        int endValRows;
+        int iteratorRows;
+        int startValCols;
+        int endValCols;
+        int iteratorCols;
         String letterLabel;
         if (colorPOV== ChessGame.TeamColor.WHITE) {
-            startVal = 8;
-            endVal = 0;
-            iterator = -1;
-            letterLabel = "  H   G   F   E   D   C   B   A  ";
-
-        } else {
-            startVal = 1;
-            endVal = 9;
-            iterator = 1;
+            startValRows= 8;
+            endValRows = 0;
+            iteratorRows = -1;
+            startValCols = 1;
+            endValCols = 9;
+            iteratorCols = 1;
             letterLabel = "  A   B   C   D   E   F   G   H  ";
+        } else {
+            startValRows = 1;
+            endValRows = 9;
+            iteratorRows = 1;
+            startValCols= 8;
+            endValCols = 0;
+            iteratorCols = -1;
+            letterLabel = "  H   G   F   E   D   C   B   A  ";
         }
 
         System.out.println(letterLabel);
-        for (int row = startVal; row != endVal; row+=iterator) {
-            System.out.print((9-row) + " ");
-            for (int col = startVal; col != endVal; col+=iterator) {
+        for (int row = startValRows; row != endValRows; row+= iteratorRows) {
+            System.out.print((row) + " ");
+            for (int col = startValCols; col != endValCols; col+= iteratorCols) {
 
                 ChessPosition endTest = new ChessPosition(row,col);
                 boolean isPos = isMovePossible(row, col, potentialMoveList);
@@ -352,7 +360,7 @@ public class ClientFunctions implements EventObserver{
                 }
                 System.out.print("\u001b[0m"); //reset
             }
-            System.out.print(" "+(9-row));
+            System.out.print(" "+(row));
             System.out.println();
         }
         System.out.println(letterLabel);
