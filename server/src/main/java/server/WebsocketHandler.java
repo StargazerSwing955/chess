@@ -15,6 +15,7 @@ import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import model.AuthData;
 import model.GameData;
+import model.UserData;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -34,6 +35,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private final DataAccessAuth authDAO;
     private final DataAccessGames gameDAO;
+
     private final Map<Integer, ArrayList<Session>> playerPool = new HashMap<>(); //gameId, playerSessions
 
     public WebsocketHandler(DataAccessAuth authDAO, DataAccessGames gameDAO) {
@@ -97,8 +99,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
                 //tells everyone else in pool that someone joined
                 //tell if player or observer
-                NotificationMessage connectedMessage = new NotificationMessage(
-                        String.format("%s connected to game", userDoesExist.username()));
+                GameData playerObserver = gameDAO.giveGame(command.getGameID());
+
+                NotificationMessage connectedMessage = playerOrObserverMessage(userDoesExist, playerObserver);
 
                 broadcastTo(playerPool.get(gameDoesExist.gameID()), connection, connectedMessage);
             } catch (FailedToConnectException | NullPointerException e) {
@@ -112,6 +115,22 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
     }
+
+    public NotificationMessage playerOrObserverMessage(AuthData user, GameData game){
+        NotificationMessage message;
+        if (user.username().equals(game.whiteUsername())){
+             message = new NotificationMessage(
+                    String.format("%s connected to game as white", user.username()));
+        }else if (user.username().equals(game.blackUsername())){
+            message = new NotificationMessage(
+                    String.format("%s connected to game as black", user.username()));
+        }else{
+            message = new NotificationMessage(
+                    String.format("%s connected to game as observer", user.username()));
+        }
+        return message;
+    }
+
 
     private void makeMoveHandler(Session connection, UserGameCommand command, MakeMoveCommand moveCommand){
         try {
@@ -284,6 +303,8 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
     }
+
+
 
     public void broadcastTo(List<Session> connectedPlayers, Session excludeFrom, ServerMessage msg){
         List<Session> temp = new ArrayList<>(connectedPlayers);
