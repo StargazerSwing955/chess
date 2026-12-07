@@ -96,6 +96,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 sendToOne(connection, joinedMessage);
 
                 //tells everyone else in pool that someone joined
+                //tell if player or observer
                 NotificationMessage connectedMessage = new NotificationMessage(
                         String.format("%s connected to game", userDoesExist.username()));
 

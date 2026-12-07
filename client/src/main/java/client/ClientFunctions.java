@@ -25,6 +25,7 @@ public class ClientFunctions implements EventObserver{
     Integer gameId = 0;
     ChessGame.TeamColor color = ChessGame.TeamColor.WHITE;
     ChessGame game = new ChessGame();
+    boolean isResigning = false;
 
     public void run() {
         System.out.println(" Welcome to the chess. Sign in to start.");
@@ -68,7 +69,18 @@ public class ClientFunctions implements EventObserver{
                 case "quit" -> "quit";
                 default -> "Invalid input. Please type 'help' for list of inputs \n";
             };
-        } else if(isInGame){
+        }  else if (isInGame && isResigning) {
+            return switch (cmd){
+                case "yes" -> resignFromGame();
+                case "no" ->{
+                    isResigning = false;
+                    yield "Canceled resignation\n";
+                }
+                default -> {
+                    yield "please enter yes or no\n";
+                }
+            };
+        }else if(isInGame){
             return switch (cmd){
                case "move" -> {
                    if (tokens.length == 3) {
@@ -89,13 +101,15 @@ public class ClientFunctions implements EventObserver{
                }
                case "redraw" -> redrawBoard();
                case "leave" -> leaveGame();
-               case "resign" -> resignFromGame();
+               case "resign" -> {
+                   isResigning = true;
+                   yield "Are you sure you want to resign?\n";
+               }
                case "help"->help();
                default -> "Invalid input. Please type 'help' for list of inputs\n";
 
             };
-        }
-        else { //logged in, not in game
+        } else { //logged in, not in game
             return switch (cmd) {
                 case "logout"-> logout();
                 case "list" -> listGames();
